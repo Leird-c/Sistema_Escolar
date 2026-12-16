@@ -13,7 +13,7 @@ export default function Login() {
   const [contrasena, setContrasena] = useState('');
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [cambio, setCambio] = useState(null); // { token, expira } cuando hay contraseña temporal
+  const [cambio, setCambio] = useState(null);
   const navigate = useNavigate();
   const { login } = useAuth();
   const { notify } = useNotification();
@@ -28,7 +28,6 @@ export default function Login() {
         body: { rol, login: loginInput.trim(), contrasena },
       });
       if (data.passwordChangeRequired) {
-        // El token temporal solo sirve para cambiar la contraseña: no se guarda como sesión.
         setCambio({ token: data.token, expira: data.tempPasswordExpires });
         notify(data.message || 'Debe cambiar su contraseña temporal', 'warning');
         return;
@@ -36,7 +35,13 @@ export default function Login() {
       login(data.token);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.status ? `Error ${err.status}: ${err.message}` : err.message);
+      if (err.status === 401 || err.status === 404) {
+        setError('Credenciales incorrectas. Por favor, verifica tu usuario y contraseña.');
+      } else if (!err.status) {
+        setError('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+      } else {
+        setError(err.message || 'No se pudo iniciar sesión. Inténtalo nuevamente.');
+      }
     } finally {
       setEnviando(false);
     }
@@ -59,8 +64,8 @@ export default function Login() {
         </div>
         <div className="login-container-modern">
           <div className="login-header-modern">
-            <img src="/logo_institucion.png" alt="Logo Institución" className="login-logo-img" style={{ width: '80px', marginBottom: '10px' }} />
-            <h2 style={{ color: '#6d28d9', margin: '5px 0' }}>I.E.S. Micaela Bastidas Puyucahua</h2>
+            <img src="/logo_institucion.png" alt="Logo Institución" className="login-logo-img" />
+            <h2 className="login-titulo-dorado">I.E.S. Micaela Bastidas Puyucahua</h2>
             <p className="login-subtitle-modern">Accede a tu panel de control</p>
           </div>
 
@@ -72,7 +77,6 @@ export default function Login() {
                 value={rol}
                 onChange={(e) => setRol(e.target.value)}
                 className="select-modern"
-                style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #ccc', marginBottom: '15px', fontSize: '0.95rem' }}
               >
                 <option value="Admin">🛠️ Admin</option>
                 <option value="Docente">👨‍🏫 Docente</option>
@@ -82,20 +86,34 @@ export default function Login() {
             </div>
 
             <div className="form-group-modern">
-              <label htmlFor="login-usuario">Usuario o correo:</label>
-              <input id="login-usuario" type="text" value={loginInput} onChange={(e) => setLoginInput(e.target.value)}
-                autoComplete="username" required />
+              <label htmlFor="login-usuario">USUARIO O CORREO:</label>
+              <input
+                id="login-usuario"
+                type="text"
+                value={loginInput}
+                onChange={(e) => setLoginInput(e.target.value)}
+                placeholder="Ingresa tu usuario o correo"
+                autoComplete="username"
+                required
+              />
             </div>
 
             <div className="form-group-modern">
-              <label htmlFor="login-clave">Contraseña:</label>
-              <input id="login-clave" type="password" value={contrasena} onChange={(e) => setContrasena(e.target.value)}
-                autoComplete="current-password" required />
+              <label htmlFor="login-clave">CONTRASEÑA:</label>
+              <input
+                id="login-clave"
+                type="password"
+                value={contrasena}
+                onChange={(e) => setContrasena(e.target.value)}
+                placeholder="••••••••"
+                autoComplete="current-password"
+                required
+              />
             </div>
 
             {error && <div className="error-modern">{error}</div>}
 
-            <button type="submit" disabled={enviando} style={{ marginTop: '10px' }}>
+            <button type="submit" className="login-btn-dorado" disabled={enviando}>
               {enviando ? 'Ingresando…' : 'Iniciar Sesión'}
             </button>
           </form>
